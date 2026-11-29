@@ -1,0 +1,106 @@
+---
+name: carouscale
+version: "1.0.0"
+description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit). Requires a Carouscale Max or Agency plan and an API key; generations use the subscription's credits.
+license: MIT
+compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
+metadata:
+  author: carouscale
+  homepage: https://www.carouscale.com/mcp
+  docs: https://www.carouscale.com/api-docs
+  triggers:
+    - "replicate this TikTok carousel for my product"
+    - "make a carousel for this product"
+    - "show me trending TikTok Shop carousels"
+    - "how many Carouscale credits do I have"
+    - "is my Carouscale batch ready"
+    - "réplique ce carrousel pour mon produit"
+---
+
+# Carouscale
+
+Carouscale turns winning TikTok Shop photo carousels into carousels for the user's
+own product. You drive it through the `carouscale` MCP tools, on behalf of the
+user's account.
+
+## Before anything
+
+If the `carouscale` tools are not available, tell the user to connect the MCP
+server with their API key (created in the Carouscale console, https://www.carouscale.com/api):
+
+```bash
+claude mcp add carouscale --transport http \
+  https://api.carouscale.com/api-mcp \
+  --header "Authorization: Bearer csk_live_..."
+```
+
+Other agents: https://www.carouscale.com/mcp. Never ask the user to paste the key
+into the chat if it can be set in the agent's configuration instead, and never
+print it back.
+
+## Golden rules
+
+1. **Nothing paid without the user's clear go.** `repliquer_submit` and
+   `creer_submit` spend the subscription's credits. Always call `credits_estimate`
+   first, tell the user the cost and how many credits they have left
+   (`account_show`), and wait for an explicit yes.
+2. **One new `operation_id` per generation** (for example `rep-20261129-1`). It is the
+   idempotency key: replaying the same id returns the same job and never charges
+   twice. Reuse it only to retry the very same request after a network error;
+   never reuse it for a different request.
+3. Credits are charged **slide by slide, as each slide is rendered**, not at submit.
+4. Never invent a job id, a status, an image URL or a tool. Read them from responses.
+5. Reading tools cost nothing: `account_show`, `credits_estimate`,
+   `tendances_list`, `content_analyze`, `job_status`.
+
+## Workflows
+
+### Replicate a TikTok carousel for a product
+1. Get the TikTok carousel link and the product link (TikTok Shop or online store).
+   If the user has no carousel in mind, find one with `tendances_list` (below).
+2. `credits_estimate { kind: "clone", slides: <slides in the original> }`. The real
+   number of slides follows the original carousel; the user does not choose it.
+3. After the user's yes:
+   `repliquer_submit { url, product: { url }, operation_id }`.
+   Optional: `adaptation` (free-text instruction, for example "use a winter setting"),
+   `lang` (fr, en, es, it, de), `no_text: true` to keep slides without rewritten
+   text, `replace: false` to keep the original product.
+4. Poll `job_status { job_id: <batch_id> }` every 20 to 30 seconds until
+   `done + failed` equals `expected_slides`, then give the user the `image_url` of
+   each slide. A batch usually takes a few minutes. If some slides failed,
+   tell the user which ones.
+
+### Create a new carousel for a product
+1. Get the product link.
+2. `credits_estimate { kind: "creer", slides: <n> }` and announce the cost. Carouscale
+   picks the number of slides; `slides` in `creer_submit` is only an optional cap.
+3. After the user's yes: `creer_submit { product: { url }, operation_id }`
+   (optional `lang`, `no_text`, `slides`).
+4. Follow it with `job_status` as above.
+
+### Browse Trends
+`tendances_list { market, niche?, seller_only?, q?, limit? }` returns carousels that
+sell (id, link, product, views…). Markets: FR, US, GB, ES, IT, DE.
+`limit` goes up to 120 (default 30). `content_analyze { carousel_id }` gives the
+details of one carousel from that list (product, author, market, niche, slides,
+title, caption, hashtags). To replicate one, pass its TikTok link to
+`repliquer_submit`.
+
+### Account and credits
+`account_show` returns the plan, the credits left and whether API access is on.
+
+## When something fails
+
+Every response carries a `request_id`; give it to the user if they need support.
+
+| Error code | What to do |
+|---|---|
+| `no_access` | The account is not on Max or Agency. Say so; do not work around it. |
+| `suspended` | The subscription has an unpaid invoice. Tell the user to fix billing. |
+| `insufficient_credits` | Suggest topping up in the app. Do not retry in a loop. |
+| `bad_scope` | The key is read-only. The user needs a key with generation rights. |
+| `need_operation_id` | Add a new unique `operation_id` to the generation. |
+| `rate_limited` | Wait a minute before trying again. |
+| `auth` | The key is missing, wrong or revoked. Ask the user to check it in the console. |
+
+Full reference: https://www.carouscale.com/api-docs
