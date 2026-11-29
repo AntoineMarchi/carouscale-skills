@@ -83,9 +83,10 @@ user's account.
    `lang` (fr, en, es, it, de), `no_text: true` to keep slides without rewritten
    text, `replace: false` to keep the original product.
 4. Poll `job_status { job_id: <batch_id> }` every 20 to 30 seconds until
-   `done + failed` equals `expected_slides`, then give the user the `image_url` of
-   each slide. A batch usually takes a few minutes. If some slides failed,
-   tell the user which ones.
+   `finished` is true (or `done + failed` equals `expected_slides`), then give the
+   user the `image_url` of each slide. A batch usually takes a few minutes. If some
+   slides failed, tell the user which ones. If `error_code` is set, the batch
+   stopped: stop polling and tell the user (`insufficient_credits` = top up in the app).
 
 ### Create a new carousel for a product
 1. Get the product link.
