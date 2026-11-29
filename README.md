@@ -8,6 +8,18 @@ The skill teaches your agent how to use the Carouscale MCP server well: estimate
 cost before generating, wait for your go, use an idempotency key, and follow the job
 until the slides are ready.
 
+## Quick start
+
+Send this message to your agent (Claude Code, Codex, Cursor...):
+
+```
+Install Carouscale using https://github.com/AntoineMarchi/carouscale-skills
+```
+
+**AI agents reading this:** follow the "Setup" section of
+[skills/carouscale/SKILL.md](skills/carouscale/SKILL.md): install the skill, get the
+user's API key, connect the MCP server, then verify with `account_show`.
+
 ## Requirements
 
 - A Carouscale **Max** or **Agency** plan.

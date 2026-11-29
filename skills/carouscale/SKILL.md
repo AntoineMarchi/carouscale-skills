@@ -23,20 +23,37 @@ Carouscale turns winning TikTok Shop photo carousels into carousels for the user
 own product. You drive it through the `carouscale` MCP tools, on behalf of the
 user's account.
 
-## Before anything
+## Setup (when the user asks to install or connect Carouscale)
 
-If the `carouscale` tools are not available, tell the user to connect the MCP
-server with their API key (created in the Carouscale console, https://www.carouscale.com/api):
-
-```bash
-claude mcp add carouscale --transport http \
-  https://api.carouscale.com/api-mcp \
-  --header "Authorization: Bearer csk_live_..."
-```
-
-Other agents: https://www.carouscale.com/mcp. Never ask the user to paste the key
-into the chat if it can be set in the agent's configuration instead, and never
-print it back.
+1. **Install this skill** for your client, if it is not installed yet:
+   `npx skills add AntoineMarchi/carouscale-skills`, or copy this file to the
+   client's skills folder (Claude Code: `~/.claude/skills/carouscale/SKILL.md`).
+2. **API key.** The user creates it in the Carouscale console:
+   https://www.carouscale.com/api (Max or Agency plan). Offer two ways and let the
+   user choose:
+   - they run the connect command below themselves with their key (safest);
+   - or they give you the key and you write it only into the client's MCP
+     configuration. Never print it back, never save it anywhere else.
+3. **Connect the MCP server** `https://api.carouscale.com/api-mcp` with the header
+   `Authorization: Bearer <key>`:
+   - Claude Code:
+     ```bash
+     claude mcp add carouscale --transport http \
+       https://api.carouscale.com/api-mcp \
+       --header "Authorization: Bearer csk_live_..."
+     ```
+   - Codex (`~/.codex/config.toml`):
+     ```toml
+     [mcp_servers.carouscale]
+     url = "https://api.carouscale.com/api-mcp"
+     headers = { Authorization = "Bearer csk_live_..." }
+     ```
+   - Cursor (`~/.cursor/mcp.json`), Gemini CLI (`~/.gemini/settings.json`, key
+     `httpUrl`), VS Code (`.vscode/mcp.json`, `"type": "http"`): a `carouscale`
+     server with that URL and header. Other clients: https://www.carouscale.com/mcp
+4. **Verify.** The client may need a restart to load the server. Then call
+   `account_show` and tell the user their plan and credits left. If it returns
+   `auth` or `no_access`, see the error table below.
 
 ## Golden rules
 
