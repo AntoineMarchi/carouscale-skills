@@ -87,6 +87,8 @@ user's account.
    user the `image_url` of each slide. A batch usually takes a few minutes. If some
    slides failed, tell the user which ones. If `error_code` is set, the batch
    stopped: stop polling and tell the user (`insufficient_credits` = top up in the app).
+   Images are kept 7 days: tell the user to download them (after that, `image_url`
+   is null and `expired` is true).
 
 ### Create a new carousel for a product
 1. Get the product link.
