@@ -1,6 +1,6 @@
 ---
 name: carouscale
-version: "1.1.0"
+version: "1.1.1"
 description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires a Carouscale Max or Agency plan and an API key; generations use the subscription's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
@@ -115,7 +115,9 @@ replaying the call is safe. Not possible after 7 days.
 sell (id, link, product, views…). Markets: FR, US, GB, ES, IT, DE.
 `limit` goes up to 120 (default 30). `content_analyze { carousel_id }` gives the
 details of one carousel from that list (product, author, market, niche, slides,
-title, caption, hashtags). To replicate one, pass its TikTok link to
+title, caption, hashtags) and `slides_sheet`: one image with all its original
+slides in a grid (left to right, then top to bottom). Look at it to read the hook
+and every slide; the breakdown is yours to write. To replicate one, pass its TikTok link to
 `repliquer_submit`.
 
 ### Account and credits
