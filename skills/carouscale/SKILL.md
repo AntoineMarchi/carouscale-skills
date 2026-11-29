@@ -1,7 +1,7 @@
 ---
 name: carouscale
-version: "1.0.0"
-description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit). Requires a Carouscale Max or Agency plan and an API key; generations use the subscription's credits.
+version: "1.1.0"
+description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires a Carouscale Max or Agency plan and an API key; generations use the subscription's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
 metadata:
@@ -57,8 +57,8 @@ user's account.
 
 ## Golden rules
 
-1. **Nothing paid without the user's clear go.** `repliquer_submit` and
-   `creer_submit` spend the subscription's credits. Always call `credits_estimate`
+1. **Nothing paid without the user's clear go.** `repliquer_submit`,
+   `creer_submit` and `slide_redo` spend the subscription's credits. Always call `credits_estimate`
    first, tell the user the cost and how many credits they have left
    (`account_show`), and wait for an explicit yes.
 2. **One new `operation_id` per generation** (for example `rep-20261129-1`). It is the
@@ -75,8 +75,11 @@ user's account.
 ### Replicate a TikTok carousel for a product
 1. Get the TikTok carousel link and the product link (TikTok Shop or online store).
    If the user has no carousel in mind, find one with `tendances_list` (below).
-2. `credits_estimate { kind: "clone", slides: <slides in the original> }`. The real
-   number of slides follows the original carousel; the user does not choose it.
+2. `credits_estimate { kind: "clone", url: <TikTok link> }`. The number of slides
+   follows the original carousel; the user does not choose it. If the answer has
+   `slides_known: false`, the post is not in the catalog: say the cost is for 4
+   slides and the real count is read at launch (if credits are short for the whole
+   batch, nothing is launched or charged).
 3. After the user's yes:
    `repliquer_submit { url, product: { url }, operation_id }`.
    Optional: `adaptation` (free-text instruction, for example "use a winter setting"),
@@ -85,10 +88,19 @@ user's account.
 4. Poll `job_status { job_id: <batch_id> }` every 20 to 30 seconds until
    `finished` is true (or `done + failed` equals `expected_slides`), then give the
    user the `image_url` of each slide. A batch usually takes a few minutes. If some
-   slides failed, tell the user which ones. If `error_code` is set, the batch
+   slides failed, tell the user which ones: their credits are refunded (`credits`
+   gives `charged`, `in_progress` and `refunded`), and `slide_redo` can relaunch
+   them (below). If `error_code` is set, the batch
    stopped: stop polling and tell the user (`insufficient_credits` = top up in the app).
    Images are kept 7 days: tell the user to download them (after that, `image_url`
    is null and `expired` is true).
+
+### Relaunch a failed slide
+A slide with `status: "failed"` in `job_status` can be relaunched, like the app's
+button: tell the user it costs the slide's price again (3 credits, refunded if it
+fails again), wait for their yes, then `slide_redo { job_id, n }` and follow it with
+`job_status`. A slide already delivered or in progress is never charged twice, so
+replaying the call is safe. Not possible after 7 days.
 
 ### Create a new carousel for a product
 1. Get the product link.
