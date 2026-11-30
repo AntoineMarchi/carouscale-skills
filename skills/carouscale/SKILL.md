@@ -1,6 +1,6 @@
 ---
 name: carouscale
-version: "1.1.1"
+version: "1.2.0"
 description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires a Carouscale Max or Agency plan and an API key; generations use the subscription's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
@@ -91,7 +91,7 @@ user's account.
    slides failed, tell the user which ones: their credits are refunded (`credits`
    gives `charged`, `in_progress` and `refunded`), and `slide_redo` can relaunch
    them (below). If `error_code` is set, the batch
-   stopped: stop polling and tell the user (`insufficient_credits` = top up in the app).
+   stopped: stop polling and tell the user (`insufficient_credits` = top up in the app; `risk_warning` = carousel at risk of a TikTok sanction, nothing charged, ask the user before resending with `accept_risk: true`).
    Images are kept 7 days: tell the user to download them (after that, `image_url`
    is null and `expired` is true).
 
@@ -119,6 +119,9 @@ title, caption, hashtags) and `slides_sheet`: one image with all its original
 slides in a grid (left to right, then top to bottom). Look at it to read the hook
 and every slide; the breakdown is yours to write. To replicate one, pass its TikTok link to
 `repliquer_submit`.
+Both also return `warning` (`sexual_content`, `before_after`, `product_page_price`, or null) and
+`warning_message`: a carousel with a warning risks a TikTok sanction. Tell the user before
+suggesting it; replicating it needs their explicit go (see `risk_warning` below).
 
 ### Account and credits
 `account_show` returns the plan, the credits left and whether API access is on.
@@ -132,6 +135,7 @@ Every response carries a `request_id`; give it to the user if they need support.
 | `no_access` | The account is not on Max or Agency. Say so; do not work around it. |
 | `suspended` | The subscription has an unpaid invoice. Tell the user to fix billing. |
 | `insufficient_credits` | Suggest topping up in the app. Do not retry in a loop. |
+| `risk_warning` | The carousel risks a TikTok sanction (sexual innuendo, before / after, product page with a price). Show the warning, say we advise against it, and ask the user. Only if they still want it, resend `repliquer.submit` with `accept_risk: true` (new `operation_id` if the job had started). Never set `accept_risk` on your own. |
 | `bad_scope` | The key is read-only. The user needs a key with generation rights. |
 | `need_operation_id` | Add a new unique `operation_id` to the generation. |
 | `rate_limited` | Wait a minute before trying again. |
