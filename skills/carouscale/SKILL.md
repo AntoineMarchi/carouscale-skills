@@ -1,7 +1,7 @@
 ---
 name: carouscale
-version: "1.2.0"
-description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires a Carouscale Max or Agency plan and an API key; generations use the subscription's credits.
+version: "1.3.0"
+description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires an API key and a Carouscale Max plan, or a Data plan for read-only access; generations, Trends pages and carousel analyses use the account's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
 metadata:
@@ -29,7 +29,7 @@ user's account.
    `npx skills add AntoineMarchi/carouscale-skills`, or copy this file to the
    client's skills folder (Claude Code: `~/.claude/skills/carouscale/SKILL.md`).
 2. **API key.** The user creates it in the Carouscale console:
-   https://www.carouscale.com/api (Max or Agency plan). Offer two ways and let the
+   https://www.carouscale.com/api (Max plan, or Data plan for reading only). Offer two ways and let the
    user choose:
    - they run the connect command below themselves with their key (safest);
    - or they give you the key and you write it only into the client's MCP
@@ -67,8 +67,21 @@ user's account.
    never reuse it for a different request.
 3. Credits are charged **slide by slide, as each slide is rendered**, not at submit.
 4. Never invent a job id, a status, an image URL or a tool. Read them from responses.
-5. Reading tools cost nothing: `account_show`, `credits_estimate`,
-   `tendances_list`, `content_analyze`, `job_status`.
+5. **Two reading tools use credits** (same price on Max and Data):
+   - `tendances_list`: 1 credit for every 10 carousels returned, rounded up (`limit` 30 =
+     3 credits, 120 = 12 credits). An empty page is free, and so is the very same call
+     repeated within 10 minutes.
+   - `content_analyze`: 1 credit, then free for 30 days for that same carousel.
+
+   Both answer with `credits: { charged, balance }`: keep an eye on `balance`. A single page
+   the user asked for needs no extra question. Before several pages or a series of analyses,
+   tell the user the total cost and the credits left, and wait for their yes. Never loop
+   over the whole catalog on your own.
+6. Free tools: `account_show`, `credits_estimate`, `job_status`.
+7. Reads can use every credit down to 0. On the Max plan, a read never triggers auto top-up,
+   and credits are shared with generations: do not spend on reads what the user needs for a
+   batch. On the Data plan, if the user turned on auto top-up, reads trigger it and their card
+   is charged: say so before a long series of reads.
 
 ## Workflows
 
@@ -113,8 +126,10 @@ replaying the call is safe. Not possible after 7 days.
 ### Browse Trends
 `tendances_list { market, niche?, seller_only?, q?, limit? }` returns carousels that
 sell (id, link, product, views…). Markets: FR, US, GB, ES, IT, DE.
-`limit` goes up to 120 (default 30). `content_analyze { carousel_id }` gives the
-details of one carousel from that list (product, author, market, niche, slides,
+`limit` goes up to 120 (default 30): ask for what you need, you pay 1 credit for 10
+carousels returned, with no daily limit. `credits_estimate
+{ kind: "tendances", limit }` gives the highest price of a page. `content_analyze { carousel_id }` (1 credit, then
+free for 30 days for that carousel) gives the details of one carousel from that list (product, author, market, niche, slides,
 title, caption, hashtags) and `slides_sheet`: one image with all its original
 slides in a grid (left to right, then top to bottom). Look at it to read the hook
 and every slide; the breakdown is yours to write. To replicate one, pass its TikTok link to
@@ -132,13 +147,14 @@ Every response carries a `request_id`; give it to the user if they need support.
 
 | Error code | What to do |
 |---|---|
-| `no_access` | The account is not on Max or Agency. Say so; do not work around it. |
+| `no_access` | The account has neither the Max nor the Data plan. Say so; do not work around it. |
 | `suspended` | The subscription has an unpaid invoice. Tell the user to fix billing. |
-| `insufficient_credits` | Suggest topping up in the app. Do not retry in a loop. |
+| `insufficient_credits` | Not enough credits for this generation or read: nothing charged, no data returned. Suggest topping up in the app. Do not retry in a loop. |
+| `key_limit` | The key reached the credit limit its owner set: nothing charged. The user can raise it in the console. |
 | `risk_warning` | The carousel risks a TikTok sanction (sexual innuendo, before / after, product page with a price). Show the warning, say we advise against it, and ask the user. Only if they still want it, resend `repliquer.submit` with `accept_risk: true` (new `operation_id` if the job had started). Never set `accept_risk` on your own. |
-| `bad_scope` | The key is read-only. The user needs a key with generation rights. |
+| `bad_scope` | The key is read-only. The user needs a key with generation rights (Max plan; the Data plan only reads). |
 | `need_operation_id` | Add a new unique `operation_id` to the generation. |
-| `rate_limited` | Wait a minute before trying again. |
+| `rate_limited` | Too many calls in a minute: wait, then retry. |
 | `auth` | The key is missing, wrong or revoked. Ask the user to check it in the console. |
 
 Full reference: https://www.carouscale.com/api-docs
