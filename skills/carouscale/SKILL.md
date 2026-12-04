@@ -1,6 +1,6 @@
 ---
 name: carouscale
-version: "1.3.0"
+version: "1.3.1"
 description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires an API key and a Carouscale Max plan, or a Data plan for read-only access; generations, Trends pages and carousel analyses use the account's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
@@ -125,7 +125,10 @@ replaying the call is safe. Not possible after 7 days.
 
 ### Browse Trends
 `tendances_list { market, niche?, seller_only?, q?, limit? }` returns carousels that
-sell (id, link, product, views…). Markets: FR, US, GB, ES, IT, DE.
+sell (id, link, product, views…). Markets: FR, US, GB, ES, IT, DE, PL.
+`niche` takes the exact English name below, never a translation or a short form such as
+"beauty" (any other name returns an empty page, free of charge). Several niches: separate
+them with `|`, 200 characters at most. Niches: `Beauty & Personal Care`; `Menswear & Underwear`; `Womenswear & Underwear`; `Household Appliances`; `Health`; `Phones & Electronics`; `Books, Magazines & Audio`; `Textiles & Soft Furnishings`; `Home Supplies`; `Sports & Outdoor`; `Shoes`; `Food & Beverages`; `Toys & Hobbies`; `Furniture`; `Fashion Accessories`; `Tools & Hardware`; `Home Improvement`; `Pet Supplies`; `Kitchenware`; `Automotive & Motorcycle`; `Jewelry Accessories & Derivatives`; `Baby & Maternity`; `Computers & Office Equipment`; `Luggage & Bags`; `Collectibles`; `Muslim Fashion`; `Pre-Owned`; `Virtual Products`; `Kids' Fashion`.
 `limit` goes up to 120 (default 30): ask for what you need, you pay 1 credit for 10
 carousels returned, with no daily limit. `credits_estimate
 { kind: "tendances", limit }` gives the highest price of a page. `content_analyze { carousel_id }` (1 credit, then
