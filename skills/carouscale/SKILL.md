@@ -1,6 +1,6 @@
 ---
 name: carouscale
-version: "1.3.1"
+version: "1.3.2"
 description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires an API key and a Carouscale Max plan, or a Data plan for read-only access; generations, Trends pages and carousel analyses use the account's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
@@ -121,6 +121,12 @@ replaying the call is safe. Not possible after 7 days.
    picks the number of slides; `slides` in `creer_submit` is only an optional cap.
 3. After the user's yes: `creer_submit { product: { url }, operation_id }`
    (optional `lang`, `no_text`, `slides`).
+   If the response has `data.warning` with `code: "counterfeit_risk"`, the product is a likely
+   counterfeit (TikTok Shop product on our counterfeit lists). This is only a warning in the
+   response: the batch has already started and is charged like any other. Show the user the
+   `message` (in their account's language): TikTok penalizes counterfeits and holds the creator
+   responsible, so advise choosing another product next time. Only a TikTok Shop product link is
+   checked; with no risk, `warning` is absent.
 4. Follow it with `job_status` as above.
 
 ### Browse Trends
