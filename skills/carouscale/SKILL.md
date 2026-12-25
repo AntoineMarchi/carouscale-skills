@@ -1,6 +1,6 @@
 ---
 name: carouscale
-version: "1.3.2"
+version: "1.3.7"
 description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires an API key and a Carouscale Max plan, or a Data plan for read-only access; generations, Trends pages and carousel analyses use the account's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
@@ -143,7 +143,12 @@ title, caption, hashtags) and `slides_sheet`: one image with all its original
 slides in a grid (left to right, then top to bottom). Look at it to read the hook
 and every slide; the breakdown is yours to write. To replicate one, pass its TikTok link to
 `repliquer_submit`.
-Both also return `warning` (`sexual_content`, `before_after`, `product_page_price`, or null) and
+Both also return `warning` (`sexual_content`, `before_after`, `product_page_price`, `weight_loss`,
+`political_content`, `health_expert` for a doctor, dermatologist or medical setting, `beauty_claim` for an
+exaggerated beauty promise, `promo_without_price` for a deal or exceptional price announced without
+any figure, `body_impurities` for close-ups of body impurities (peeling skin, blackheads, wounds),
+`irrelevant_promotion` for complete outfits laid out flat with several different items, where the linked
+product is not clearly featured, or null) and
 `warning_message`: a carousel with a warning risks a TikTok sanction. Tell the user before
 suggesting it; replicating it needs their explicit go (see `risk_warning` below).
 
@@ -160,7 +165,7 @@ Every response carries a `request_id`; give it to the user if they need support.
 | `suspended` | The subscription has an unpaid invoice. Tell the user to fix billing. |
 | `insufficient_credits` | Not enough credits for this generation or read: nothing charged, no data returned. Suggest topping up in the app. Do not retry in a loop. |
 | `key_limit` | The key reached the credit limit its owner set: nothing charged. The user can raise it in the console. |
-| `risk_warning` | The carousel risks a TikTok sanction (sexual innuendo, before / after, product page with a price). Show the warning, say we advise against it, and ask the user. Only if they still want it, resend `repliquer.submit` with `accept_risk: true` (new `operation_id` if the job had started). Never set `accept_risk` on your own. |
+| `risk_warning` | The carousel risks a TikTok sanction (sexual innuendo, before / after, product page with a price, deal announced without a price, close-ups of body impurities, flat-lay outfits with no product clearly featured). Show the warning, say we advise against it, and ask the user. Only if they still want it, resend `repliquer.submit` with `accept_risk: true` (new `operation_id` if the job had started). Never set `accept_risk` on your own. |
 | `bad_scope` | The key is read-only. The user needs a key with generation rights (Max plan; the Data plan only reads). |
 | `need_operation_id` | Add a new unique `operation_id` to the generation. |
 | `rate_limited` | Too many calls in a minute: wait, then retry. |
