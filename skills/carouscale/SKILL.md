@@ -1,6 +1,6 @@
 ---
 name: carouscale
-version: "1.3.7"
+version: "1.3.8"
 description: Use Carouscale from an AI agent to replicate a TikTok photo carousel for the user's product, generate a new carousel for a product, browse winning TikTok Shop carousels (Trends), check credits, or follow a generation job. Works through the Carouscale MCP server (tools account_show, credits_estimate, tendances_list, content_analyze, job_status, repliquer_submit, creer_submit, slide_redo). Requires an API key and a Carouscale Max plan, or a Data plan for read-only access; generations, Trends pages and carousel analyses use the account's credits.
 license: MIT
 compatibility: "Claude Code, Codex, Cursor, VS Code, Gemini CLI or any MCP client. Requires the `carouscale` MCP server (https://api.carouscale.com/api-mcp) connected with a Carouscale API key."
@@ -148,7 +148,8 @@ Both also return `warning` (`sexual_content`, `before_after`, `product_page_pric
 exaggerated beauty promise, `promo_without_price` for a deal or exceptional price announced without
 any figure, `body_impurities` for close-ups of body impurities (peeling skin, blackheads, wounds),
 `irrelevant_promotion` for complete outfits laid out flat with several different items, where the linked
-product is not clearly featured, or null) and
+product is not clearly featured, `unlisted_brands` for a beauty mystery box showing brands its product
+listing does not name, or null) and
 `warning_message`: a carousel with a warning risks a TikTok sanction. Tell the user before
 suggesting it; replicating it needs their explicit go (see `risk_warning` below).
 
